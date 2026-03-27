@@ -1,0 +1,125 @@
+﻿@model List<ContainerManager.Web.Models.ContainerOrder>
+@{
+    ViewData["Title"] = "Мои заказы";
+    var isOperator = ViewBag.IsOperator ?? false;
+}
+
+<div class="hero">
+    <h1>📋 @(isOperator ? "Управление заказами" : "Мои заказы")</h1>
+    <p>@(isOperator ? "Просмотр и обработка заказов клиентов" : "Просмотр и управление вашими заказами")</p>
+</div>
+
+<div class="stats">
+    <div class="stat-card">
+        <div class="stat-number">@Model.Count(o => o.Status == "Ожидает")</div>
+        <div class="stat-label">Ожидают</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">@Model.Count(o => o.Status == "Подтвержден")</div>
+        <div class="stat-label">Подтверждены</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">@Model.Count(o => o.Status == "Отклонен")</div>
+        <div class="stat-label">Отклонены</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">@Model.Count</div>
+        <div class="stat-label">Всего</div>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info" style="text-align: center;">
+        <i class="fas fa-info-circle"></i>
+        @(isOperator ? "Нет заказов" : "У вас пока нет заказов. Перейдите в раздел 'Контейнеры' и закажите контейнер.")
+    </div>
+}
+else
+{
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Дата</th>
+                    <th>Клиент</th>
+                    <th>Контейнер</th>
+                    <th>Груз</th>
+                    <th>Вес (кг)</th>
+                    <th>Объем (м³)</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var order in Model.OrderByDescending(o => o.OrderDate))
+                {
+                    <tr>
+                        <td>#@order.Id</td>
+                        <td>@order.OrderDate.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@(order.User?.FullName ?? "—")</td>
+                        <td>@order.Container?.ContainerNumber</td>
+                        <td>@(order.Cargo?.CargoName ?? "—")</td>
+                        <td>@(order.RequestedWeight?.ToString("F0") ?? "—")</td>
+                        <td>@(order.RequestedVolume?.ToString("F2") ?? "—")</td>
+                        <td>
+                            @if (order.Status == "Ожидает")
+                            {
+                                <span class="status-badge" style="background: #feebc8;">⏳ Ожидает</span>
+                            }
+                            else if (order.Status == "Подтвержден")
+                            {
+                                <span class="status-badge" style="background: #c6f6d5;">✅ Подтвержден</span>
+                            }
+                            else if (order.Status == "Отклонен")
+                            {
+                                <span class="status-badge" style="background: #fed7d7;">❌ Отклонен</span>
+                            }
+                        </td>
+                        <td>
+                            @if (order.Status == "Ожидает")
+                            {
+                                if (isOperator)
+                                {
+                                    <div style="display: flex; gap: 0.5rem;">
+                                        <a href="/Home/ApproveOrder/@order.Id" class="btn btn-success btn-sm" onclick="return confirm('Подтвердить заказ #@order.Id?')">✅ Подтвердить</a>
+                                        <button class="btn btn-danger btn-sm" onclick="showRejectForm(@order.Id)">❌ Отклонить</button>
+                                    </div>
+
+                                    <div id="rejectForm_@order.Id" style="display: none; margin-top: 0.5rem;">
+                                        <form action="/Home/RejectOrder" method="post" style="display: flex; gap: 0.5rem;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@order.Id" />
+                                            <input type="text" name="reason" placeholder="Причина отклонения" style="flex: 1; padding: 0.25rem;" required />
+                                            <button type="submit" class="btn btn-danger btn-sm">Отправить</button>
+                                            <button type="button" class="btn btn-outline btn-sm" onclick="hideRejectForm(@order.Id)">Отмена</button>
+                                        </form>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <a href="/Home/CancelOrder/@order.Id" class="btn btn-danger btn-sm" onclick="return confirm('Отменить заказ #@order.Id?')">Отменить</a>
+                                }
+                            }
+                            @if (!string.IsNullOrEmpty(order.RejectionReason))
+                            {
+                                <span class="btn btn-sm" style="background: #fed7d7; cursor: help;" title="@order.RejectionReason">❓ Причина</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<script>
+    function showRejectForm(orderId) {
+        document.getElementById('rejectForm_' + orderId).style.display = 'block';
+    }
+
+    function hideRejectForm(orderId) {
+        document.getElementById('rejectForm_' + orderId).style.display = 'none';
+    }
+</script>

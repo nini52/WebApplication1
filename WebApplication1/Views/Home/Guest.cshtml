@@ -1,0 +1,116 @@
+﻿@{
+    ViewData["Title"] = "Гостевой режим";
+    var containers = ViewBag.Containers as List<ContainerManager.Web.Models.Container> ?? new List<ContainerManager.Web.Models.Container>();
+    var cargos = ViewBag.Cargos as List<ContainerManager.Web.Models.Cargo> ?? new List<ContainerManager.Web.Models.Cargo>();
+}
+
+<div class="hero">
+    <h1>👋 Гостевой режим</h1>
+    <p>Вы можете просматривать информацию о контейнерах и грузах</p>
+</div>
+
+<div class="stats">
+    <div class="stat-card">
+        <div class="stat-number">@containers.Count(c => c.IsAvailable)</div>
+        <div class="stat-label">Доступно контейнеров</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">@cargos.Count</div>
+        <div class="stat-label">Типов грузов</div>
+    </div>
+</div>
+
+<div class="filter-bar">
+    <input type="text" id="guestSearch" placeholder="🔍 Поиск контейнера..." style="flex: 1;">
+    <button id="guestSearchBtn" class="btn btn-primary">Найти</button>
+</div>
+
+<div class="grid" id="guestContainers">
+    @foreach (var container in containers.OrderBy(c => c.ContainerNumber))
+    {
+        <div class="card" data-number="@container.ContainerNumber.ToLower()" data-type="@container.ContainerType.ToLower()">
+            <div class="card-img">
+                <i class="fas fa-box" style="font-size: 80px; color: #667eea;"></i>
+            </div>
+            <div class="card-content">
+                <h3 class="card-title">@container.ContainerNumber</h3>
+                <p class="card-text"><strong>Тип:</strong> @container.ContainerType</p>
+                <p class="card-text"><strong>Объем:</strong> @container.Volume.ToString("F2") м³</p>
+                <p class="card-text">
+                    <span class="status-badge @(container.IsAvailable ? "status-available" : "status-occupied")">
+                        @(container.IsAvailable ? "Доступен" : "Занят")
+                    </span>
+                </p>
+                <div style="margin-top: 1rem;">
+                    <a href="/Home/ContainerDetails/@container.IdContainer" class="btn btn-primary btn-sm">Подробнее</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="grid" style="margin-top: 2rem;">
+    <div class="card">
+        <div class="card-img">
+            <i class="fas fa-cubes" style="font-size: 80px; color: #667eea;"></i>
+        </div>
+        <div class="card-content">
+            <h3 class="card-title">Каталог грузов</h3>
+            <p class="card-text">@cargos.Count типов грузов доступно для ознакомления</p>
+            <a href="/Home/Cargos" class="btn btn-primary" style="margin-top: 1rem;">Перейти к грузам</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-img">
+            <i class="fas fa-user-plus" style="font-size: 80px; color: #667eea;"></i>
+        </div>
+        <div class="card-content">
+            <h3 class="card-title">Зарегистрироваться</h3>
+            <p class="card-text">Создайте аккаунт, чтобы заказывать контейнеры</p>
+            <a href="/Account/Register" class="btn btn-success" style="margin-top: 1rem;">Регистрация</a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('guestSearchBtn').addEventListener('click', function() {
+            var searchTerm = document.getElementById('guestSearch').value.toLowerCase();
+            var cards = document.querySelectorAll('#guestContainers .card');
+            var found = false;
+
+            cards.forEach(function(card) {
+                var number = card.getAttribute('data-number') || '';
+                var type = card.getAttribute('data-type') || '';
+
+                if (number.includes(searchTerm) || type.includes(searchTerm) || searchTerm === '') {
+                    card.style.display = '';
+                    found = true;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            var noResults = document.getElementById('noResults');
+            if (!found && searchTerm !== '') {
+                if (!noResults) {
+                    noResults = document.createElement('div');
+                    noResults.id = 'noResults';
+                    noResults.className = 'alert alert-info';
+                    noResults.style.textAlign = 'center';
+                    noResults.innerHTML = '<i class="fas fa-info-circle"></i> Контейнеры не найдены';
+                    document.getElementById('guestContainers').appendChild(noResults);
+                }
+            } else if (noResults) {
+                noResults.remove();
+            }
+        });
+
+        document.getElementById('guestSearch').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('guestSearchBtn').click();
+            }
+        });
+    </script>
+}

@@ -1,0 +1,53 @@
+﻿@model ContainerManager.Web.Models.ViewModels.CreateLoadingViewModel
+@{
+    ViewData["Title"] = $"Загрузка контейнера {Model.Container?.ContainerNumber}";
+}
+
+<div style="margin-bottom: 1rem;">
+    <a href="/Home/ContainerDetails/@Model.ContainerId" class="btn btn-outline">← Назад</a>
+</div>
+
+<div class="form-card">
+    <h2><i class="fas fa-box"></i> Загрузка контейнера</h2>
+
+    <div class="alert alert-info">
+        <strong>Контейнер:</strong> @Model.Container?.ContainerNumber (@Model.Container?.ContainerType)<br>
+        <strong>Объем:</strong> @Model.Container?.Volume.ToString("F2") м³<br>
+        <strong>Грузоподъемность:</strong> @Model.Container?.MaxPayload.ToString("F0") кг<br>
+        <strong>Груз:</strong> @Model.Cargo?.CargoName
+    </div>
+
+    <form asp-action="CreateLoading" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="ContainerId" />
+        <input type="hidden" asp-for="CargoId" />
+
+        <div class="form-group">
+            <label asp-for="Weight">Вес груза (кг)</label>
+            <input asp-for="Weight" class="form-control" type="number" step="1" min="1" max="@Model.Container?.MaxPayload" />
+            <span asp-validation-for="Weight" class="text-danger"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Volume">Объем груза (м³)</label>
+            <input asp-for="Volume" class="form-control" type="number" step="0.1" min="0.1" max="@Model.Container?.Volume" />
+            <span asp-validation-for="Volume" class="text-danger"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Notes">Примечания</label>
+            <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Дополнительная информация..."></textarea>
+        </div>
+
+        <div class="btn-group">
+            <button type="submit" class="btn btn-success">Выполнить загрузку</button>
+            <a href="/Home/ContainerDetails/@Model.ContainerId" class="btn btn-outline">Отмена</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

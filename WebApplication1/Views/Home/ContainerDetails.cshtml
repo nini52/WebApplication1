@@ -1,0 +1,152 @@
+﻿@model ContainerManager.Web.Models.Container
+@{
+    ViewData["Title"] = $"Контейнер {Model.ContainerNumber}";
+    var loadings = ViewBag.Loadings as List<ContainerManager.Web.Models.ContainerLoading> ?? new List<ContainerManager.Web.Models.ContainerLoading>();
+    var compatibleCargos = ViewBag.CompatibleCargos as List<ContainerManager.Web.Models.Cargo> ?? new List<ContainerManager.Web.Models.Cargo>();
+}
+
+<div style="margin-bottom: 1rem;">
+    <a href="/Home/Containers" class="btn btn-outline">← Назад к списку</a>
+</div>
+
+<div class="hero" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 2rem;">
+    <h1>📦 Контейнер @Model.ContainerNumber</h1>
+    <p>@Model.ContainerType | @Model.SizeDescription футов</p>
+</div>
+
+<div class="grid" style="grid-template-columns: 1fr 1fr;">
+    <div class="card">
+        <div class="card-content">
+            <h3 class="card-title">Характеристики</h3>
+            <table style="width: 100%; margin-top: 1rem;">
+                <tr>
+                    <td><strong>Номер:</strong></td>
+                    <td>@Model.ContainerNumber</td>
+                </tr>
+                <tr>
+                    <td><strong>Тип:</strong></td>
+                    <td>@Model.ContainerType</td>
+                </tr>
+                <tr>
+                    <td><strong>Размер:</strong></td>
+                    <td>@Model.SizeDescription футов</td>
+                </tr>
+                <tr>
+                    <td><strong>Длина:</strong></td>
+                    <td>@Model.LengthInside.ToString("F3") м</td>
+                </tr>
+                <tr>
+                    <td><strong>Ширина:</strong></td>
+                    <td>@Model.WidthInside.ToString("F3") м</td>
+                </tr>
+                <tr>
+                    <td><strong>Высота:</strong></td>
+                    <td>@Model.HeightInside.ToString("F3") м</td>
+                </tr>
+                <tr>
+                    <td><strong>Объем:</strong></td>
+                    <td>@Model.Volume.ToString("F2") м³</td>
+                </tr>
+                <tr>
+                    <td><strong>Вес тары:</strong></td>
+                    <td>@Model.TareWeight.ToString("F0") кг</td>
+                </tr>
+                <tr>
+                    <td><strong>Грузоподъемность:</strong></td>
+                    <td>@Model.MaxPayload.ToString("F0") кг</td>
+                </tr>
+                @if (Model.DoorWidth.HasValue)
+                {
+                    <tr>
+                        <td><strong>Ширина двери:</strong></td>
+                        <td>@Model.DoorWidth.Value.ToString("F3") м</td>
+                    </tr>
+                }
+                <tr>
+                    <td><strong>Статус:</strong></td>
+                    <td>
+                        <span class="status-badge @(Model.IsAvailable ? "status-available" : "status-occupied")">
+                            @(Model.IsAvailable ? "Доступен" : "Занят")
+                        </span>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    @if (User.IsInRole("оператор") && Model.IsAvailable && compatibleCargos.Any())
+    {
+        <div class="card">
+            <div class="card-content">
+                <h3 class="card-title">Создать загрузку</h3>
+                <p>Выберите совместимый груз:</p>
+                <div style="margin-top: 1rem;">
+                    <select id="cargoSelect" class="form-control" style="margin-bottom: 1rem;">
+                        <option value="">-- Выберите груз --</option>
+                        @foreach (var cargo in compatibleCargos)
+                        {
+                            <option value="@cargo.Id">@cargo.CargoName (@cargo.CargoCategory)</option>
+                        }
+                    </select>
+                    <a id="createLoadingBtn" href="#" class="btn btn-success btn-block">Создать загрузку</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (loadings.Any())
+{
+    <div class="card" style="margin-top: 2rem;">
+        <div class="card-content">
+            <h3 class="card-title">История загрузок</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Груз</th>
+                            <th>Вес (кг)</th>
+                            <th>Объем (м³)</th>
+                            <th>Заполнение</th>
+                            <th>Статус</th>
+                            <th>Оператор</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var loading in loadings)
+                        {
+                            <tr>
+                                <td>@loading.LoadingDate.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>@(loading.Cargo?.CargoName ?? "—")</td>
+                                <td>@loading.CargoWeight.ToString("F0")</td>
+                                <td>@loading.OccupiedVolume.ToString("F2")</td>
+                                <td>@loading.UtilizationPercent.ToString("F1")%</td>
+                                <td>
+                                    <span class="status-badge" style="background: @(loading.Status == "Загружен" ? "#c6f6d5" : "#e2e8f0")">
+                                        @loading.Status
+                                    </span>
+                                </td>
+                                <td>@(loading.Operator?.FullName ?? "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        document.getElementById('createLoadingBtn')?.addEventListener('click', function(e) {
+            e.preventDefault();
+            var cargoId = document.getElementById('cargoSelect').value;
+            if (cargoId) {
+                window.location.href = '/Home/CreateLoading?containerId=@Model.IdContainer&cargoId=' + cargoId;
+            } else {
+                alert('Пожалуйста, выберите груз');
+            }
+        });
+    </script>
+}

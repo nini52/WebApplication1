@@ -1,0 +1,68 @@
+﻿@model List<ContainerManager.Web.Models.Container>
+@{
+    ViewData["Title"] = "Контейнеры";
+}
+
+<div class="hero">
+    <h1>📦 Контейнеры</h1>
+    <p>Все доступные контейнеры для перевозки грузов</p>
+</div>
+
+<div class="stats">
+    <div class="stat-card">
+        <div class="stat-number">@Model.Count(c => c.IsAvailable)</div>
+        <div class="stat-label">Доступно</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">@Model.Count(c => !c.IsAvailable)</div>
+        <div class="stat-label">Занято</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">@Model.Count</div>
+        <div class="stat-label">Всего</div>
+    </div>
+</div>
+
+<div class="grid">
+    @foreach (var container in Model.OrderBy(c => c.ContainerNumber))
+    {
+        <div class="card">
+            <div class="card-img">
+                @if (!string.IsNullOrEmpty(container.ImagePath))
+                {
+                    <img src="/images/containers/@container.ImagePath" alt="@container.ContainerNumber" onerror="this.src='https://via.placeholder.com/160?text=Контейнер'">
+                }
+                else
+                {
+                    <i class="fas fa-box" style="font-size: 80px; color: #667eea;"></i>
+                }
+            </div>
+            <div class="card-content">
+                <h3 class="card-title">@container.ContainerNumber</h3>
+                <p class="card-text"><strong>Тип:</strong> @container.ContainerType</p>
+                <p class="card-text"><strong>Размер:</strong> @container.SizeDescription футов</p>
+                <p class="card-text"><strong>Объем:</strong> @container.Volume.ToString("F2") м³</p>
+                <p class="card-text"><strong>Грузоподъемность:</strong> @container.MaxPayload.ToString("F0") кг</p>
+                <p class="card-text">
+                    <span class="status-badge @(container.IsAvailable ? "status-available" : "status-occupied")">
+                        @(container.IsAvailable ? "Доступен" : "Занят")
+                    </span>
+                </p>
+                <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+                    <a href="/Home/ContainerDetails/@container.IdContainer" class="btn btn-primary btn-sm">Подробнее</a>
+                    @if (User.Identity?.IsAuthenticated == true && container.IsAvailable)
+                    {
+                        <a href="/Home/CreateOrder/@container.IdContainer" class="btn btn-success btn-sm">Заказать</a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info" style="text-align: center;">
+        <i class="fas fa-info-circle"></i> Нет данных о контейнерах
+    </div>
+}

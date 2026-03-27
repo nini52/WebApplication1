@@ -1,0 +1,123 @@
+﻿@model ContainerManager.Web.Models.Cargo
+@{
+    ViewData["Title"] = $"Груз {Model.CargoName}";
+    var loadings = ViewBag.Loadings as List<ContainerManager.Web.Models.ContainerLoading> ?? new List<ContainerManager.Web.Models.ContainerLoading>();
+}
+
+<div style="margin-bottom: 1rem;">
+    <a href="/Home/Cargos" class="btn btn-outline">← Назад к списку</a>
+</div>
+
+<div class="hero" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 2rem;">
+    <h1>📦 @Model.CargoName</h1>
+    <p>@Model.CargoCategory</p>
+</div>
+
+<div class="grid" style="grid-template-columns: 1fr 1fr;">
+    <div class="card">
+        <div class="card-content">
+            <h3 class="card-title">Характеристики груза</h3>
+            <table style="width: 100%; margin-top: 1rem;">
+                <tr>
+                    <td><strong>Категория:</strong></td>
+                    <td>@Model.CargoCategory</td>
+                </tr>
+                @if (!string.IsNullOrEmpty(Model.CargoSubCategory))
+                {
+                    <tr>
+                        <td><strong>Подкатегория:</strong></td>
+                        <td>@Model.CargoSubCategory</td>
+                    </tr>
+                }
+                @if (Model.Density.HasValue)
+                {
+                    <tr>
+                        <td><strong>Плотность:</strong></td>
+                        <td>@Model.Density.Value.ToString("F0") кг/м³</td>
+                    </tr>
+                }
+                <tr>
+                    <td><strong>Чувствительность к влаге:</strong></td>
+                    <td>@(Model.MoistureSensitivity ? "Да" : "Нет")</td>
+                </tr>
+                <tr>
+                    <td><strong>Требуется вентиляция:</strong></td>
+                    <td>@(Model.RequiresVentilation ? "Да" : "Нет")</td>
+                </tr>
+                <tr>
+                    <td><strong>Рекомендуемый контейнер:</strong></td>
+                    <td>@(Model.RecommendedContainerType ?? "Любой")</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    @if (loadings.Any())
+    {
+        <div class="card">
+            <div class="card-content">
+                <h3 class="card-title">Статистика</h3>
+                <table style="width: 100%; margin-top: 1rem;">
+                    <tr>
+                        <td><strong>Всего загрузок:</strong></td>
+                        <td>@loadings.Count</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Активных загрузок:</strong></td>
+                        <td>@loadings.Count(l => l.Status == "Загружен")</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Общий вес:</strong></td>
+                        <td>@loadings.Sum(l => l.CargoWeight).ToString("F0") кг</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Средний вес:</strong></td>
+                        <td>@(loadings.Any() ? loadings.Average(l => l.CargoWeight).ToString("F0") : "0") кг</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@if (loadings.Any())
+{
+    <div class="card" style="margin-top: 2rem;">
+        <div class="card-content">
+            <h3 class="card-title">История загрузок</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Контейнер</th>
+                            <th>Вес (кг)</th>
+                            <th>Объем (м³)</th>
+                            <th>Заполнение</th>
+                            <th>Статус</th>
+                            <th>Оператор</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var loading in loadings)
+                        {
+                            <tr>
+                                <td>@loading.LoadingDate.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>@(loading.Container?.ContainerNumber ?? "—")</td>
+                                <td>@loading.CargoWeight.ToString("F0")</td>
+                                <td>@loading.OccupiedVolume.ToString("F2")</td>
+                                <td>@loading.UtilizationPercent.ToString("F1")%</td>
+                                <td>
+                                    <span class="status-badge" style="background: @(loading.Status == "Загружен" ? "#c6f6d5" : "#e2e8f0")">
+                                        @loading.Status
+                                    </span>
+                                </td>
+                                <td>@(loading.Operator?.FullName ?? "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}

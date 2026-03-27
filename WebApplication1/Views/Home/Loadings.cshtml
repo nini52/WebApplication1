@@ -1,0 +1,90 @@
+﻿@model List<ContainerManager.Web.Models.ContainerLoading>
+@{
+    ViewData["Title"] = "Управление загрузками";
+}
+
+<div class="hero">
+    <h1>📦 Управление загрузками</h1>
+    <p>Активные и завершенные загрузки контейнеров</p>
+</div>
+
+<div class="stats">
+    <div class="stat-card">
+        <div class="stat-number">@Model.Count(l => l.Status == "Загружен")</div>
+        <div class="stat-label">Активных</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">@Model.Count(l => l.Status != "Загружен")</div>
+        <div class="stat-label">Завершено</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">@Model.Count</div>
+        <div class="stat-label">Всего</div>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info" style="text-align: center;">
+        <i class="fas fa-info-circle"></i> Нет записей о загрузках
+    </div>
+}
+else
+{
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Дата</th>
+                    <th>Контейнер</th>
+                    <th>Груз</th>
+                    <th>Вес (кг)</th>
+                    <th>Объем (м³)</th>
+                    <th>Заполнение</th>
+                    <th>Статус</th>
+                    <th>Оператор</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var loading in Model.OrderByDescending(l => l.LoadingDate))
+                {
+                    <tr>
+                        <td>#@loading.Id</td>
+                        <td>@loading.LoadingDate.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@loading.Container?.ContainerNumber</td>
+                        <td>@loading.Cargo?.CargoName</td>
+                        <td>@loading.CargoWeight.ToString("F0")</td>
+                        <td>@loading.OccupiedVolume.ToString("F2")</td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <span>@loading.UtilizationPercent.ToString("F1")%</span>
+                                <div style="width: 80px; height: 6px; background: #e2e8f0; border-radius: 3px;">
+                                    <div style="width: @loading.UtilizationPercent%; height: 100%; background: #48bb78; border-radius: 3px;"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            @if (loading.Status == "Загружен")
+                            {
+                                <span class="status-badge" style="background: #c6f6d5;">✅ Загружен</span>
+                            }
+                            else
+                            {
+                                <span class="status-badge" style="background: #e2e8f0;">📦 Выгружен</span>
+                            }
+                        </td>
+                        <td>@loading.Operator?.FullName</td>
+                        <td>
+                            @if (loading.Status == "Загружен")
+                            {
+                                <a href="/Home/CompleteLoading/@loading.Id" class="btn btn-success btn-sm" onclick="return confirm('Завершить загрузку #@loading.Id? Контейнер будет освобожден.')">Завершить</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
